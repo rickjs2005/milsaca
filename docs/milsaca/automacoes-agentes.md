@@ -13,7 +13,7 @@ e entrega por **WhatsApp Cloud API** ou **Resend (e-mail)**.
 > ⚠️ **Modo stub:** sem os secrets de provider configurados, `send-dispatch`
 > NÃO envia nada externo — as mensagens são geradas/enfileiradas e descartadas
 > como `failed/no_provider_configured`. Para ligar o envio real, ver
-> [Como ativar](#como-ativar).
+> [Configuração e validação](#configuração-e-validação).
 
 Cada automação segue o mesmo padrão: função `SECURITY DEFINER` +
 `set search_path = public`, **dedup** via `NOT EXISTS` em `message_dispatches`,
@@ -79,28 +79,8 @@ e executável só pelo cron (`revoke ... from authenticated/public` + grant
 | `queue_failure_alert_threshold` | 3 | `check_queue_failures` |
 | `dispatch_worker_url` / `dispatch_worker_secret` | — | liga o envio real (sai do stub) |
 
-## Como ativar (quando for lançar)
+## Configuração e validação
 
-1. **Secrets da edge `send-dispatch`:** `WHATSAPP_PROVIDER_TOKEN` + `WHATSAPP_PHONE_ID` (e/ou `RESEND_API_KEY` + `RESEND_FROM`) + `SEND_DISPATCH_SECRET`.
-2. `supabase functions deploy send-dispatch sync-cotacoes` (deploy das edge functions — há edições pendentes não deployadas).
-3. Em `/admin/configurações`: setar `dispatch_worker_url` + `dispatch_worker_secret` (tira o `process_pending_dispatches` do modo stub).
-4. **Opt-in:** botão no app pro produtor ativar `produtores.quote_digest_optin` (cotações/movimento brusco).
+Configure integrações externas e variáveis de ambiente apenas em ambientes de desenvolvimento autorizados, seguindo os contratos versionados no código e o [guia de contribuição](../../CONTRIBUTING.md). Use destinatários fictícios, respeite consentimento e opt-out, e confirme os resultados em testes isolados antes de habilitar envios reais.
 
-## ⚠️ Templates dormentes (seed incompleto no banco)
-
-Estes templates são referenciados por funções mas **não existem** no banco (a
-função pula com `template_not_found`): `trial_expira_3d`, `alvo_preco_atingido_whatsapp`,
-`alvo_preco_atingido_email`. Criar via migration pra ativar os respectivos nudges.
-(`lead_parado_3d` e `entrega_atrasada` passaram a ser criados nas migrations de
-agregação/abaixo.)
-
-## Convenção operacional
-
-As migrations são aplicadas no banco **via MCP `apply_migration`** (re-carimba o
-timestamp no apply) — por isso as versões no `schema_migrations` do banco
-divergem dos prefixos dos arquivos. **Não rodar `supabase db push`** das que já
-foram aplicadas por MCP. Sempre fazer pré-voo (checar colunas/constraints) antes
-de aplicar em produção.
-
-Migrations relevantes: `20261240..20261390` (correções de pipeline/preço/timezone/
-billing/stale-leads/cotação + #d alerta in-app + #e agregação + automações novas).
+O estado atual das integrações, contas, detalhes de ativação em produção e registro de incidentes específicos devem ficar em documentação restrita. Consulte a [convenção de migrations](convencao-migrations.md) antes de propor mudanças no banco.
