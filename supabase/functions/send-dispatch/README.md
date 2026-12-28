@@ -2,38 +2,11 @@
 
 Worker que processa `message_dispatches` pendentes — chamado pelo banco (via `net.http_post` em `process_pending_dispatches`).
 
-## Estado
+## Configuração e desenvolvimento
 
-**Providers JÁ implementados** (WhatsApp Cloud API + Resend). É plug-and-play:
-enquanto os secrets de provider não existem, o worker lança `*_not_implemented`
-(erro esperado) e o banco segue no modo stub. Setou os secrets → entrega de
-verdade. **Não deployado ainda** (esperando contratação do provider).
+A integração admite providers para WhatsApp e e-mail. Configure apenas um ambiente de teste autorizado com credenciais próprias, usando o gerenciador de secrets. Não publique valores reais, destinatários, estado operacional do ambiente nem comandos de ativação de produção.
 
-Pra ligar (não precisa mexer no código):
-
-1. Secrets no Supabase Functions:
-   ```bash
-   supabase secrets set SEND_DISPATCH_SECRET=<random-hex>
-   # WhatsApp (Meta Cloud API):
-   supabase secrets set WHATSAPP_PROVIDER_TOKEN=<meta-token>
-   supabase secrets set WHATSAPP_PHONE_ID=<phone-number-id>
-   # supabase secrets set WHATSAPP_API_VERSION=v21.0   # opcional (default v21.0)
-   # Email (Resend):
-   supabase secrets set RESEND_API_KEY=<resend-key>
-   supabase secrets set RESEND_FROM="Milsaca <nao-responda@SEU-DOMINIO-VERIFICADO>"
-   ```
-   (Pode setar só WhatsApp OU só email — o canal sem secret continua caindo no
-   erro esperado, sem ir pro Sentry.)
-2. Deploy:
-   ```bash
-   supabase functions deploy send-dispatch --no-verify-jwt
-   ```
-3. Em `/admin/configuracoes` setar (sai do modo stub no cron):
-   - `dispatch_worker_url` = `https://<ref>.supabase.co/functions/v1/send-dispatch`
-   - `dispatch_worker_secret` = mesmo valor de `SEND_DISPATCH_SECRET`
-
-A partir daí o cron `milsaca-process-dispatches` para de marcar dispatches como
-`no_provider_configured` e começa a entregar de verdade.
+Para validar, use fixtures e destinatários de teste sob sua autorização. Confirme a autenticação das chamadas entre banco e worker antes de qualquer entrega. Os procedimentos operacionais de ativação e monitoramento devem ser mantidos pelos responsáveis em documentação restrita.
 
 ## Secrets reconhecidos
 
@@ -61,6 +34,6 @@ Resposta:
 - `401` → secret errado
 - `404` → dispatch não encontrado
 
-## Não fica em verify_jwt
+## Autenticação
 
-A função é chamada pelo banco via service role, não por usuário autenticado. Use `--no-verify-jwt` no deploy + valide o `SEND_DISPATCH_SECRET` no handler (já feito).
+A comunicação entre componentes deve validar o segredo de serviço no handler, sem expor valores no cliente. Revise o contrato no código e teste os casos autorizados e rejeitados em um ambiente isolado antes de publicar alterações.

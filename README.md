@@ -269,13 +269,13 @@ Edge functions (cotações, dispatch) são deployadas via Supabase CLI; secrets 
 
 - **A RLS é a única muralha dos dados** — a publishable key é pública por design (vai no client). Toda tabela nova precisa de RLS correta; rode o advisor do Supabase após DDL.
 - **Nunca** comitar `.env.local` nem a chave `sb_secret_*`/service_role. O hook de pre-commit bloqueia, mas a disciplina vem primeiro.
-- Repositório é **privado**. Secret scanning nativo do GitHub não está disponível em repo privado no plano free — por isso o hook local cobre essa frente.
+- Este repositório é público. Nunca inclua credenciais, dados reais de clientes, configurações particulares, registros de sessões ou runbooks de produção. Use secret scanning e valide os commits antes de publicar; ganchos locais não substituem revisão e rotação quando houver exposição.
 
 ---
 
 ## Mapa da documentação
 
-Tudo versionado **no repo** (acessível a quem tem o código):
+Guias públicos versionados neste repositório. Configurações de ambientes reais, registros operacionais e planejamento interno não fazem parte da documentação pública.
 
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)** — processo de contribuição: fluxo, padrões, receitas (migration, server action, tela), testes, commits/PR, Definition of Done.
 - **[`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)** — como o sistema funciona por dentro: camadas, modelo de dados (38 tabelas), RLS multi-tenant, auth, cache, domínio do café, edge functions/cron.
@@ -284,5 +284,5 @@ Tudo versionado **no repo** (acessível a quem tem o código):
 - `docs/milsaca/convencao-migrations.md` — como criar migrations
 - `docs/milsaca/deploy-*.md` — Vercel, EAS, CI/CD
 - `docs/milsaca/observabilidade-sentry-posthog.md`, `backup-retencao.md`, `checklist-smoke-producao.md`
-- `docs/milsaca/gaps-produto-por-persona.md` — lacunas de produto por persona
-- `docs/milsaca/auditoria-responsividade.md` — auditoria de responsividade
+- `docs/milsaca/gaps-produto-por-persona.md` — visão geral dos fluxos por persona
+- `docs/milsaca/auditoria-responsividade.md` — diretrizes de revisão responsiva

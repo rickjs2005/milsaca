@@ -143,7 +143,7 @@ comentários, seguir, perfil público com **apelido** (nome social — contratos
 
 ## Auth
 
-- **OTP de 6 dígitos por email** pra todos (produtor e corretora). Magic link foi descartado porque o Gmail Safe Links faz prefetch e queima o link one-time-use. Ver `_Milsaca/05 - Auth e Fluxos.md` e a memória `feedback_supabase_otp_email`.
+- **OTP de 6 dígitos por email** pra todos (produtor e corretora). Magic link foi descartado porque o Gmail Safe Links faz prefetch e queima o link one-time-use. Consulte a documentação de arquitetura e confirme o fluxo atual no código.
 - Multi-role: `profiles.roles user_role[]` permite mesmo email ser produtor + corretora. Tela `/painel/escolher` aparece quando há 2+ papéis; cookie `mp_active_role` armazena modo ativo.
 - No server, usar `getUser()` (NÃO `getSession()`).
 - Após login confirmado, redirecionar para o painel correto — **nunca deixar o usuário preso na tela de login**.
@@ -163,10 +163,10 @@ Não usar `anon`/`service_role` legacy como padrão.
 - Não usar `@supabase/auth-helpers-nextjs`.
 - Não usar `shadcn-ui` (pacote antigo).
 - Não criar tabela sem RLS.
-- Não misturar nomes/código entre Milsaca e Kavita.
+- Não misturar nomes ou código de projetos diferentes.
 - Não fazer `git push` remoto sem confirmar com o usuário.
 - Não rodar `db:push` remoto sem credenciais confirmadas.
 
 ## Documentação
 
-A documentação extensa fica no vault Obsidian em `C:\Users\rickj\saas\_Milsaca\` (com underscore — colisão case-insensitive com a pasta `milsaca/` do código no Windows). Comece sempre lendo `_Milsaca/09 - Ultima Sessao.md` no handoff entre sessões; atualize ele quando terminar.
+Use o [README](README.md), o [guia de contribuição](CONTRIBUTING.md) e a [arquitetura pública](docs/ARQUITETURA.md). Consulte anotações privadas apenas quando autorizado; não versione caminhos pessoais, dados de clientes, credenciais nem registros internos de sessões.

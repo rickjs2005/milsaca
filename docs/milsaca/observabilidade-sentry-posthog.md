@@ -267,39 +267,6 @@ export async function GET() {
 - 1ª falha → notificação Slack/Discord
 - 2 falhas consecutivas → email + SMS
 
-## 5. Roadmap de eventos pelo funil
+## 5. Métricas e evolução
 
-Quando PostHog estiver ativo:
-
-```
-Funnel: Produtor → Conversão
-─────────────────────────────────────────────
-1. signup (role=produtor)
-2. onboarding_completed
-3. catalogo_viewed
-4. whatsapp_click
-5. lead_created (corretora cria)
-6. contrato_created
-7. entrega_recebida
-```
-
-Plotar drop-off entre etapas no PostHog Insights.
-
-## 6. Custos estimados (até 10k corretoras pilotos)
-
-| Serviço | Free tier | Excede em... |
-|---|---|---|
-| Sentry | 5k errors/mês | >100 erros/dia em prod = upgrade ($26/mês) |
-| PostHog | 1M events/mês | Improvável até 10k usuários ativos |
-| BetterStack | 10 monitors free | Improvável |
-
-**Total estimado mensal pra MVP**: ~$0 nos primeiros 6 meses.
-
-## 7. Quando ativar
-
-| Marco | Sentry | PostHog | Uptime |
-|---|---|---|---|
-| Deploy Vercel ✅ | **agora** | **agora** | depois |
-| 5 corretoras piloto | ✅ | ✅ | **ativar** |
-| Cobrança ativa | ✅ | ✅ | ✅ |
-| 50+ corretoras | ✅ (paid) | ✅ | ✅ |
+Defina métricas técnicas e de produto com finalidade clara, coleta mínima, consentimento quando aplicável e controles de acesso. Para estimar custo, consulte as tabelas oficiais dos provedores adequadas à implantação. Não publique informações de organizações, metas comerciais, orçamento interno ou resultados de monitoramento de ambientes reais.

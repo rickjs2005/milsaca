@@ -15,18 +15,9 @@ A Cloud API só aceita mensagem de texto livre (`type:"text"`) dentro da **janel
 - Sanitização de parâmetros (a Meta rejeita): quebras de linha/tabs viram `" | "`, 4+ espaços viram 3, e o valor é `trim()`ado. Parâmetro **vazio → falha permanente** (mesma regra do render de texto).
 - Idioma: `WHATSAPP_TEMPLATE_LANG` (default `pt_BR`).
 
-## ⚠️ Fonte da verdade antes de registrar
+## Fonte da verdade antes de registrar
 
-Os corpos abaixo vêm das migrations, mas 3 kinds têm **duas versões de seed** no repositório (`20260609/20260612/20260615` vs `20261400_seed_templates_dormentes`, este com `on conflict do nothing`). Antes de registrar na Meta, exporte o que está **de fato** no banco:
-
-```sql
-select kind, name, body, variables, meta_template_name
-  from notification_templates
- where channel = 'whatsapp'
- order by kind;
-```
-
-Kinds a conferir: `lead_parado_3d`, `entrega_atrasada`, `alvo_preco_atingido_whatsapp`. Se o corpo/`variables` do banco divergir da tabela abaixo, ajuste o template Meta para casar com o **banco** (a ordem de `variables` do banco é o que o worker envia).
+Valide a ordem dos parâmetros e os nomes dos templates conforme o contrato técnico e as migrations aplicadas em seu ambiente autorizado. Não reutilize registros de produção ou dados pessoais como exemplos.
 
 ## Os 18 templates
 
@@ -103,62 +94,8 @@ Regras da Meta respeitadas aqui: corpo não pode ser só variável; **duas vari�
 20. **milsaca_eudr_incompleto** (UTILITY) — vars: corretora_nome, lote_codigo, pendencias
     `Oi {{1}}, o lote {{2}} está em negociação mas o dossiê EUDR tem pendências: {{3}}. Resolva no painel pra não travar a venda pra exportação.`
 
-Amostras de exemplo (a Meta pede na submissão): use dados fictícios plausíveis — "João da Silva", "Manhuaçu", "MG", "R$ 2.350,00", "C-2026-014".
+Amostras para validação devem usar dados sintéticos, sem nomes, identificadores ou contatos reais.
 
-## Runbook de ativação (ordem exata)
+## Configuração e testes
 
-### 1. Provisionamento externo (dias, começar já)
-1. **Meta Business Manager:** verificar o negócio (CNPJ + documentos).
-2. Criar app no Meta for Developers → produto *WhatsApp Business Platform*.
-3. **Número dedicado** para a Cloud API (o número usado hoje nos links `wa.me` NÃO pode ser reaproveitado sem migrá-lo — decisão da semana 1 do plano F0).
-4. Registrar os 18 templates acima (idioma **pt_BR**) e aguardar aprovação. Anotar rejeições e ajustar.
-5. **Resend:** verificar domínio (SPF + DKIM + DMARC), criar API key.
-6. **SMTP de auth (gap I1):** no dashboard Supabase → Auth → SMTP, apontar para o SMTP do Resend (resolve OTP/confirmação em produção).
-
-### 2. Aplicar migrations
-```bash
-# revisar antes; NÃO rodar db:push remoto sem credenciais confirmadas (CLAUDE.md)
-supabase db push
-```
-Migrations novas: `20261470000000_meta_template_names.sql`, `20261480000000_contrato_sufixo_nao_vazio.sql`.
-Depois, regenerar tipos se houver divergência (`packages/types/src/database.ts` já foi atualizado à mão para `meta_template_name`).
-
-### 3. Secrets e deploy do worker
-```bash
-supabase secrets set SEND_DISPATCH_SECRET=<mesmo valor que irá em platform_settings>
-supabase secrets set WHATSAPP_PROVIDER_TOKEN=<token permanente do system user>
-supabase secrets set WHATSAPP_PHONE_ID=<phone number id>
-supabase secrets set RESEND_API_KEY=<re_...>
-supabase secrets set RESEND_FROM="Milsaca <nao-responda@milsaca.app>"
-# opcionais: WHATSAPP_API_VERSION (default v21.0), WHATSAPP_TEMPLATE_LANG (default pt_BR)
-
-supabase functions deploy send-dispatch --no-verify-jwt
-```
-
-### 4. Sair do modo stub (o "interruptor")
-Em `/admin/configuracoes`: preencher `dispatch_worker_url` (URL da edge function) e `dispatch_worker_secret` (= `SEND_DISPATCH_SECRET`).
-**Enquanto vazios, o cron descarta pendentes como `no_provider_configured` — não existe backlog para explodir no go-live.**
-
-### 5. Teste controlado (antes de liberar geral)
-```sql
--- dispatch de teste para o SEU número (E.164 com DDI, ex.: 5533988887777)
-insert into message_dispatches (template_id, channel, recipient, payload)
-select id, 'whatsapp', '55DDDNUMERO',
-       '{"produtor_nome":"Teste","corretora_nome":"Corretora Teste","preco_saca":"2.350,00"}'::jsonb
-  from notification_templates
- where channel='whatsapp' and kind='proposta_recebida';
--- aguardar a rodada do cron (*/15) ou: select process_pending_dispatches();
-select status, error, attempts from message_dispatches order by created_at desc limit 5;
-```
-Repetir com um e-mail (`kind='corretora_aprovada'`). Sucesso = `status='sent'` e mensagem recebida.
-
-### 6. Rollout
-1. Semana 1: só e-mail + WhatsApp para as 5 corretoras fundadoras.
-2. Validar em `/admin/fila-eventos`: sem acúmulo, sem `failed` inesperado.
-3. Monitorar **quality rating** do número no WhatsApp Manager (bloqueios derrubam a qualidade e a Meta limita o envio). Se cair, revisar frequência dos nudges MARKETING.
-4. Liberar geral.
-
-### 7. Pós-go-live
-- Conferir preferências/opt-out para os templates de MARKETING (LGPD + política Meta).
-- Alarme: `system_events` já tem `check_queue_failures`; conferir que falhas de template (`whatsapp_send_falhou_4xx`) aparecem lá.
-- Registrar custos: conversas *utility* ≈ US$ 0,008–0,04 no BR; MARKETING é mais caro.
+A criação de contas, registro e aprovação de templates, credenciais, ativação de envios e rollout devem ser conduzidos por mantenedores autorizados, em conformidade com as regras do provedor, privacidade e consentimento. Use destinos de teste exclusivamente sob sua autorização. Não exponha tokens, números de contas ou detalhes de infraestrutura nas issues e PRs.
